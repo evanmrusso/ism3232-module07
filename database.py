@@ -57,6 +57,13 @@ def find_booking(db_file, booking_id):
     )
 
 
+def find_equipment(db_file, item_name):
+    """Return one piece of equipment, or None if there is no equipment with exactly this name."""
+    return query_one(
+        db_file, "SELECT * FROM equipment WHERE item_name = ?", (item_name,)
+    )
+
+
 def sessions_for_sport(db_file, sport):
     """Return every session for one sport, or an empty list if none match."""
     return query_all(db_file, "SELECT * FROM sessions WHERE sport = ?", (sport,))
@@ -147,3 +154,25 @@ def reject_request(db_file, number):
 def all_bookings(db_file):
     """Return every booking in the database."""
     return query_all(db_file, "SELECT * FROM bookings ORDER BY booking_id")
+
+
+def status_report(db_file):
+    """Return how many bookings have each status."""
+    sql = "SELECT status, COUNT(*) AS bookings FROM bookings GROUP BY status ORDER BY status"
+    return query_all(db_file, sql)
+
+
+def restock(db_file, item_name, equipment_left):
+    """Set how many of one piece of equipment are in stock."""
+    change(
+        db_file,
+        "UPDATE equipment SET equipment_left = ? WHERE item_name = ?",
+        (equipment_left, item_name),
+    )
+
+
+def item_names(db_file):
+    """Return the names of all products in the equipment table."""
+    sql = "SELECT item_name FROM equipment ORDER BY item_name"
+    rows = query_all(db_file, sql)
+    return [row["item_name"] for row in rows]

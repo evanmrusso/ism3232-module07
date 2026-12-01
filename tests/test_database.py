@@ -69,3 +69,26 @@ def test_reject_changes_nothing_and_cannot_be_approved_later(tmp_path):
     booking = database.find_booking(db_file, "B500")
     assert booking["session_id"] == "S10"
     assert len(database.waiting_requests(db_file)) == 0
+
+
+def test_status_report_counts_bookings(tmp_path):
+    db_file = make_db(tmp_path)
+    report = database.status_report(db_file)
+    assert report == [
+        {"status": "booked", "bookings": 4},
+        {"status": "cancelled", "bookings": 1},
+    ]
+
+
+def test_restock(tmp_path):
+    """Check that restock sets oars to the new count."""
+    db_file = make_db(tmp_path)
+    database.restock(db_file, "oars", 12)
+    assert database.find_equipment(db_file, "oars")["equipment_left"] == 12
+
+
+def test_restock_leaves_other_rows_unchanged(tmp_path):
+    """Check that restock does not change the count of other equipment."""
+    db_file = make_db(tmp_path)
+    database.restock(db_file, "oars", 12)
+    assert database.find_equipment(db_file, "boats")["equipment_left"] == 3
