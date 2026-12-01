@@ -5,7 +5,14 @@ import streamlit as st
 
 from agent import SupportChatbot
 from database import (
+    all_bookings,
+    approve_request,
     create_tables,
+    item_names,
+    reject_request,
+    restock,
+    status_report,
+    waiting_requests,
 )
 from fallback_model import FallbackModel
 from keyword_model import KeywordModel
@@ -57,3 +64,37 @@ with chat_tab:
         with st.spinner("Sunny is thinking..."):
             bot.respond(user_message)
         st.rerun()
+
+with staff_tab:
+    if "notice" in st.session_state:
+        st.success(st.session_state.notice)
+        del st.session_state.notice
+    st.subheader("Waiting for approval")
+    waiting = waiting_requests(DB_FILE)
+    if waiting == []:
+        st.write("Nothing is waiting.")
+    for request in waiting:
+        number = request["number"]
+        text_col, approve_col, reject_col = st.columns([4, 1, 1])
+        text_col.text(
+            f"Request {number}: {request['booking_id']} to {request['new_value']}"
+        )
+        if approve_col.button("Approve", key=f"approve{number}"):
+            st.session_state.notice = approve_request(DB_FILE, number)
+            st.rerun()
+        if reject_col.button("Reject", key=f"reject{number}"):
+            st.session_state.notice = reject_request(DB_FILE, number)
+            st.rerun()
+    st.subheader("All Bookings")
+    st.dataframe(all_bookings(DB_FILE))
+
+    st.subheader("Bookings by status")
+    st.dataframe(status_report(DB_FILE))
+    st.subheader("Restock equipment")
+    with st.form("restock"):
+        name = st.selectbox("Item", item_names(DB_FILE))
+        stock = st.number_input("New stock", min_value=0, step=1)
+        if st.form_submit_button("Save"):
+            restock(DB_FILE, name, int(stock))
+            st.session_state.notice = f"There are now {int(stock)} {name} left."
+            st.rerun()
